@@ -1,0 +1,65 @@
+version: '3.1'
+
+services:
+  db:
+    container_name: database
+    image: sameersbn/postgresql:10-2
+    env_file:
+      - ".env"
+    restart: always
+    ports:
+      - "5432:5432"
+    networks:
+      - botnet
+    volumes:
+      - ./pgdata:/var/lib/postgresql/
+
+  tgbot:
+    container_name: bot
+    build:
+      context: .
+    command: python app.py
+    restart: always
+    environment:
+      WEBAPP_PORT: 3001
+    env_file:
+      - ".env"
+    # bot start after load db
+    ports:
+      - "8443:3001"
+    networks:
+      - botnet
+    volumes:
+    - ./:/src
+  wp_webhooks:
+    container_name: wp_webhooks
+    volumes:
+    - ./:/src
+    build:
+      context: .
+    command: python wp_app.py
+    restart: always
+    env_file:
+      - ".env"
+    ports:
+      - "6663:6663"
+    networks:
+      - botnet
+
+  redis:
+    container_name: redis
+    image: redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - ../data/redis:/data
+    entrypoint: redis-server --appendonly yes --requirepass YOUR_REDIS_PASS
+    networks:
+      - botnet
+
+    restart: always
+# указываются используемые сети
+networks:
+  botnet:
+    # указывается драйвер сети
+    driver: bridge
